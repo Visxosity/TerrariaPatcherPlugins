@@ -6,8 +6,7 @@ namespace VisxositysPluginSuite
 {
     public class AdjustableSummons : MarshalByRefObject, IPluginPlayerUpdateArmorSets, IPluginChatCommand
     {
-        private int minions;
-        private int turrets;
+        private int minions, turrets;
 
         public AdjustableSummons()
         {
@@ -26,60 +25,35 @@ namespace VisxositysPluginSuite
 
         public bool OnChatCommand(string command, string[] args)
         {
-            if (command == "minionplus")
+            if (HandleAdjust(ref minions, "minionplus", "minionminus", "ExtraMinions", command, args, 100))
             {
-                int amount = 1;
-                if (args.Length > 0)
-                {
-                    int parsed;
-                    if (int.TryParse(args[0], out parsed))
-                        amount = parsed;
-                }
-                minions = Math.Min(minions + amount, 100);
-                IniAPI.WriteIni("AdjustableSummons", "ExtraMinions", minions.ToString());
                 Main.NewText("Extra Minions: " + minions, 255, 235, 150);
                 return true;
             }
-            if (command == "minionminus")
+            if (HandleAdjust(ref turrets, "sentryplus", "sentryminus", "ExtraTurrets", command, args, 100))
             {
-                int amount = 1;
-                if (args.Length > 0)
-                {
-                    int parsed;
-                    if (int.TryParse(args[0], out parsed))
-                        amount = parsed;
-                }
-                minions = Math.Max(minions - amount, 0);
-                IniAPI.WriteIni("AdjustableSummons", "ExtraMinions", minions.ToString());
-                Main.NewText("Extra Minions: " + minions, 255, 235, 150);
-                return true;
-            }
-            if (command == "sentryplus")
-            {
-                int amount = 1;
-                if (args.Length > 0)
-                {
-                    int parsed;
-                    if (int.TryParse(args[0], out parsed))
-                        amount = parsed;
-                }
-                turrets = Math.Min(turrets + amount, 100);
-                IniAPI.WriteIni("AdjustableSummons", "ExtraTurrets", turrets.ToString());
                 Main.NewText("Extra Sentries: " + turrets, 255, 235, 150);
                 return true;
             }
-            if (command == "sentryminus")
+            return false;
+        }
+
+        private bool HandleAdjust(ref int value, string plusCmd, string minusCmd, string iniKey, string command, string[] args, int max)
+        {
+            int amount = 1;
+            if (args.Length > 0 && int.TryParse(args[0], out int parsed))
+                amount = parsed;
+
+            if (command == plusCmd)
             {
-                int amount = 1;
-                if (args.Length > 0)
-                {
-                    int parsed;
-                    if (int.TryParse(args[0], out parsed))
-                        amount = parsed;
-                }
-                turrets = Math.Max(turrets - amount, 0);
-                IniAPI.WriteIni("AdjustableSummons", "ExtraTurrets", turrets.ToString());
-                Main.NewText("Extra Sentries: " + turrets, 255, 235, 150);
+                value = Math.Min(value + amount, max);
+                IniAPI.WriteIni("AdjustableSummons", iniKey, value.ToString());
+                return true;
+            }
+            if (command == minusCmd)
+            {
+                value = Math.Max(value - amount, 0);
+                IniAPI.WriteIni("AdjustableSummons", iniKey, value.ToString());
                 return true;
             }
             return false;
