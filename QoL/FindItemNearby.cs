@@ -8,14 +8,19 @@ namespace VisxositysPluginSuite
     {
         public bool OnChatCommand(string command, string[] args)
         {
-            // Use "deep" instead of "partial" in commands
-            if ((command == "find" || command == "finddeep" || command == "locate" || command == "locatedeep") && args.Length > 0)
+            // Normalize the command to lowercase once for case-insensitive checking.
+            string normalizedCommand = command.ToLower();
+
+            // Check if the command is one we should handle.
+            if ((normalizedCommand == "find" || normalizedCommand == "finddeep" || normalizedCommand == "locate" || normalizedCommand == "locatedeep") && args.Length > 0)
             {
                 string search = string.Join(" ", args).ToLower();
                 int found = 0;
-                bool deep = command.Contains("deep");
-                bool quickStackRange = command.StartsWith("find");
                 Player player = Main.player[Main.myPlayer];
+
+                // Determine the search parameters based on the normalized command.
+                bool deepSearch = normalizedCommand.Contains("deep");
+                bool localSearch = normalizedCommand.StartsWith("find");
 
                 for (int i = 0; i < Main.maxChests; i++)
                 {
@@ -25,11 +30,14 @@ namespace VisxositysPluginSuite
                     int chestTileX = chest.x;
                     int chestTileY = chest.y + 1;
 
-                    // Only check quick stack range if needed (25 tiles)
-                    float dx = chestTileX - (player.Center.X / 16f);
-                    float dy = chestTileY - (player.Center.Y / 16f);
-                    if (quickStackRange && (Math.Abs(dx) > 25 || Math.Abs(dy) > 25))
-                        continue;
+                    // If it's a local search, check the distance and skip if it's too far.
+                    if (localSearch)
+                    {
+                        float dx = chestTileX - (player.Center.X / 16f);
+                        float dy = chestTileY - (player.Center.Y / 16f);
+                        if (Math.Abs(dx) > 25 || Math.Abs(dy) > 25)
+                            continue;
+                    }
 
                     for (int j = 0; j < Chest.maxItems; j++)
                     {
@@ -37,52 +45,34 @@ namespace VisxositysPluginSuite
                         if (item != null && item.stack > 0)
                         {
                             string itemName = item.Name.ToLower();
-                            bool match = deep ? itemName.Contains(search) : itemName == search;
+                            bool match = deepSearch ? itemName.Contains(search) : itemName == search;
+
                             if (match)
                             {
-                                if (quickStackRange)
+                                string locationString;
+                                // Build the location string based on whether it was a local or global search.
+                                if (localSearch)
                                 {
-                                    // Distance in full tiles, rounded down
+                                    float dx = chestTileX - (player.Center.X / 16f);
+                                    float dy = chestTileY - (player.Center.Y / 16f);
                                     int xTiles = (int)Math.Floor(Math.Abs(dx));
                                     int yTiles = (int)Math.Floor(Math.Abs(dy));
-                                    string xDir = dx > 0 ? "right" : dx < 0 ? "left" : "same X";
-                                    string yDir = dy > 0 ? "below" : dy < 0 ? "above" : "same Y";
-
-                                    Main.NewText(
-                                        string.Format(
-                                            "Found {0} x{1} ({2} tiles {3}, {4} tiles {5}, slot {6})",
-                                            item.Name, item.stack,
-                                            xTiles, xDir,
-                                            yTiles, yDir,
-                                            j + 1
-                                        ),
-                                        255, 255, 0
-                                    );
+                                    string xDir = dx > 0 ? "right" : "left";
+                                    string yDir = dy > 0 ? "below" : "above";
+                                    locationString = string.Format("({0} tiles {1}, {2} tiles {3}, slot {4})", xTiles, xDir, yTiles, yDir, j + 1);
                                 }
                                 else
                                 {
-                                    // Compass: east/west of world center
                                     int worldCenterX = Main.maxTilesX / 2;
                                     int feetEastWest = (chestTileX - worldCenterX) * 2;
-                                    string ewDir = feetEastWest > 0 ? "east" : feetEastWest < 0 ? "west" : "at world center";
-                                    int ewFeet = Math.Abs(feetEastWest);
-
-                                    // Depth meter: above/below world surface
-                                    int feetDepth = (int)((chestTileY - Main.worldSurface) * 2);
-                                    string depthDir = feetDepth > 0 ? "below" : feetDepth < 0 ? "above" : "at surface";
-                                    int depthFeet = Math.Abs(feetDepth);
-
-                                    Main.NewText(
-                                        string.Format(
-                                            "Found {0} x{1} ({2} feet {3} of world center, {4} feet {5} surface, slot {6})",
-                                            item.Name, item.stack,
-                                            ewFeet, ewDir,
-                                            depthFeet, depthDir,
-                                            j + 1
-                                        ),
-                                        255, 255, 0
-                                    );
+                                    string ewDir = feetEastWest > 0 ? "east" : "west";
+                                    int depthFeet = (int)((chestTileY - Main.worldSurface) * 2);
+                                    string depthDir = depthFeet > 0 ? "below" : "above";
+                                    locationString = string.Format("({0} feet {1}, {2} feet {3}, slot {4})", Math.Abs(feetEastWest), ewDir, Math.Abs(depthFeet), depthDir, j + 1);
                                 }
+                                
+                                // Print the final formatted message.
+                                Main.NewText(string.Format("Found {0} x{1} {2}", item.Name, item.stack, locationString), 255, 255, 0);
                                 found++;
                             }
                         }
@@ -92,9 +82,9 @@ namespace VisxositysPluginSuite
                 if (found == 0)
                     Main.NewText("No matching items found in chests.", 255, 100, 100);
 
-                return true;
+                return true; // We handled the command.
             }
-            return false;
+            return false; // This was not our command.
         }
     }
 }
