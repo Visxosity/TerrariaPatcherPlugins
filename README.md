@@ -4,7 +4,7 @@ My own QoL plugins for **TerrariaPatcher** (targeting Terraria `1.4.6.2` / `Plug
 
 ## Installation
 
-Copy the `.cs` files from `Plugins/` into your Terraria plugins folder (for example `Terraria/Plugins/`or `Terraria/Plugins/`).
+Copy the `.cs` files from `Plugins/` into your Terraria plugins folder (for example `Terraria/Plugins/`or `Terraria/Plugins/VisxositysPluginSuite`).
 
 ---
 
