@@ -9,7 +9,7 @@ using Terraria.Map;
 
 namespace VisxositysPluginSuite
 {
-    [PluginDescription("Teleports you to your cursor with a hotkey, or to anywhere you right-click on the fullscreen map.\n" +
+    [PluginDescription("Teleports you to your cursor with a hotkey, or to anywhere you right-click on the fullscreen map. " +
                        "/teleport supports dungeon, spawn, bed, plantera, strangeplant, and temple.")]
     public class Teleport : PluginBase, IPluginInitialize, IPluginUpdate, IPluginChatCommand
     {
